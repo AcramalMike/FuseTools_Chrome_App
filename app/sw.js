@@ -1,12 +1,12 @@
 // Fuse Tools service worker: caches the whole app so it works fully offline.
 // precache.json (written by fetch_vendor.mjs / the GitHub build) lists every file.
-const VERSION = "pwa-0.3.5";
+const VERSION = "pwa-0.3.6";
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
     let list = ["./", "./index.html"];
     try { list = await (await fetch("precache.json", { cache: "no-store" })).json(); } catch (x) {}
-    await c.addAll(list);
+    await Promise.all(list.map(u => c.add(new Request(u, { cache: "reload" }))));  // always fetch fresh, never the browser HTTP cache
     self.skipWaiting();
   })());
 });
