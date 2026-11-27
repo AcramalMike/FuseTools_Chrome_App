@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fuse Tools</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><img src="icons/logo.png" alt="Fuse Fabrication"><div><h1>Fuse Fabrication</h1><small>Engineering Tools</small></div></header>
+<div class="grid" id="grid"></div>
+<div id="status"></div>
+<script>
+fetch("tools.json").then(r => r.json()).then(tools => {
+  const g = document.getElementById("grid");
+  for (const t of tools) {
+    const a = document.createElement("a"); a.className = "tile"; a.href = t.href;
+    if (t.type === "link") { a.target = "_blank"; a.rel = "noopener"; }
+    const n = t.type === "link" ? "<p><b>Needs a Claude sign-in and internet.</b></p>" : "";
+    a.innerHTML = '<div class="ic">' + t.icon + "</div><h2>" + t.name + "</h2><p>" + t.description + "</p>" + n;
+    g.appendChild(a);
+  }
+});
+const st = document.getElementById("status");
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(() => st.textContent = "Fuse Tools " + "pwa-0.2.0" + " - works offline once installed.")
+    .catch(() => st.textContent = "Offline mode unavailable in this browser.");
+}
+</script></body></html>
