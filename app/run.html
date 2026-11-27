@@ -11,7 +11,7 @@
 </style></head>
 <body>
 <header><a class="btn" href="index.html">⌂ Home</a><img src="icons/logo.png" alt="" style="height:30px"><h1 id="title">Fuse Tools</h1></header>
-<div id="splash"><div id="stext">Loading...</div></div>
+<div id="splash"><div id="stext">Starting...</div><div id="shint" style="font-size:13px"></div></div>
 <iframe id="frame"></iframe>
 <script>
 const id = new URLSearchParams(location.search).get("tool");
@@ -31,9 +31,12 @@ window.fuseCall = (method, path, headers, body) => new Promise((resolve, reject)
     if (!tool) throw new Error("Unknown tool: " + id);
     document.getElementById("title").textContent = tool.name; document.title = tool.name + " - Fuse Tools";
     worker = new Worker("worker.js");
+    worker.onerror = e => { splash.classList.add("err"); stext.textContent = "The Python engine could not start: " + (e.message || "worker failed to load (" + (e.filename || "worker.js") + ")"); console.error(e); };
+    let last = "Starting...", t0 = Date.now();
+    setInterval(() => { if (splash.style.display !== "none" && !splash.classList.contains("err")) document.getElementById("shint").textContent = "Step: " + last + " (" + Math.round((Date.now() - t0) / 1000) + "s)"; }, 1000);
     worker.onmessage = e => {
       const m = e.data;
-      if (m.type === "status") stext.textContent = m.text;
+      if (m.type === "status") { stext.textContent = m.text; last = m.text; console.log("[fuse]", m.text); }
       else if (m.type === "response") { pending.get(m.id).resolve(m); pending.delete(m.id); }
       else if (m.type === "error") {
         if (m.id && pending.has(m.id)) { pending.get(m.id).reject(new Error(m.text)); pending.delete(m.id); }

@@ -1,6 +1,7 @@
 // Runs Python (Pyodide) in the background so the page never freezes.
 // Messages in:  {type:"init", tool}  then  {type:"request", id, method, path, headers, body}
 // Messages out: {type:"status", text} {type:"ready"} {type:"response", id, status, headers, body} {type:"error", text}
+postMessage({ type: "status", text: "Loading the Python engine..." });
 importScripts("vendor/pyodide/pyodide.js");
 let py = null, call = null;
 
@@ -26,7 +27,7 @@ for _n in ${JSON.stringify(res.stubs)}:
     sys.modules.setdefault(_n.replace("-", "_"), _Stub(_n))
 `);
   }
-  say("Loading tool...");
+  say("Loading tool files...");
   py.FS.mkdirTree("/tool");
   const files = await (await fetch("tools/" + tool.dir + "/files.json")).json();
   for (const f of files) {
@@ -37,6 +38,7 @@ for _n in ${JSON.stringify(res.stubs)}:
   }
   py.FS.mkdirTree("/host");
   py.FS.writeFile("/host/fusehost.py", new Uint8Array(await (await fetch("py/fusehost.py")).arrayBuffer()));
+  say("Starting the tool...");
   await py.runPythonAsync(`
 import sys, json
 sys.path.insert(0, "/host")
