@@ -52,7 +52,7 @@
   window.addEventListener("DOMContentLoaded", () => fixImgs(document));
   // The browser cannot open folders on the computer: hide "Open folder" style buttons.
   // (Files are saved with the download links instead.)
-  const FOLDER = /^\s*(open|show|reveal)\b[^.]{0,30}\b(folder|explorer)\b/i;
+  const FOLDER = /^\s*((open|show|reveal)\b[^.]{0,30}\b(folder|explorer)\b|save\b[^.]{0,25}\bto folder\b)/i;
   const hideFolder = root => root.querySelectorAll && root.querySelectorAll("button, a, label").forEach(el => {
     const t = (el.textContent || "").trim();
     if (t.length > 50 || !FOLDER.test(t) || el.dataset.fuseHid) return;

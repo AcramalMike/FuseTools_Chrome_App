@@ -62,7 +62,7 @@ fetch("tools.json").then(r => r.json()).then(t => { tools = t; render(); });
 <script>
 const st = document.getElementById("status");
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").then(() => st.textContent = "Fuse Tools " + "pwa-0.3.1" + " - works offline once installed.")
+  navigator.serviceWorker.register("sw.js").then(() => st.textContent = "Fuse Tools " + "pwa-0.3.2" + " - works offline once installed.")
     .catch(() => st.textContent = "Offline mode unavailable in this browser.");
 }
 </script></body></html>
