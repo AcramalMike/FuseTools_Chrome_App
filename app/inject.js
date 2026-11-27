@@ -50,4 +50,15 @@
   });
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.tagName === "IMG" ? fixImgs(n.parentNode) : fixImgs(n))))).observe(document, { childList: true, subtree: true });
   window.addEventListener("DOMContentLoaded", () => fixImgs(document));
+  // The browser cannot open folders on the computer: hide "Open folder" style buttons.
+  // (Files are saved with the download links instead.)
+  const FOLDER = /^\s*(open|show|reveal)\b[^.]{0,30}\b(folder|explorer)\b/i;
+  const hideFolder = root => root.querySelectorAll && root.querySelectorAll("button, a, label").forEach(el => {
+    const t = (el.textContent || "").trim();
+    if (t.length > 50 || !FOLDER.test(t) || el.dataset.fuseHid) return;
+    el.dataset.fuseHid = "1"; el.style.display = "none";
+    el.querySelectorAll("input[type=checkbox]").forEach(c => c.checked = false);
+  });
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && hideFolder(n.parentNode || n)))).observe(document, { childList: true, subtree: true });
+  window.addEventListener("DOMContentLoaded", () => hideFolder(document));
 })();
