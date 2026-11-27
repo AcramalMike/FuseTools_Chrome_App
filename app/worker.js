@@ -9,15 +9,22 @@ const say = text => postMessage({ type: "status", text });
 async function init(tool) {
   say("Starting Python (first start can take a minute)...");
   py = await loadPyodide({ indexURL: "vendor/pyodide/" });
-  const pkgs = tool.pyodide || [];
-  if (pkgs.length) { say("Loading " + pkgs.join(", ") + "..."); await py.loadPackage(pkgs); }
-  if ((tool.wheels || []).length) {                // pure-python extras shipped with the app
-    const idx = await (await fetch("vendor/wheels/index.json")).json();
-    for (const w of tool.wheels) {
-      say("Loading " + w + "...");
-      if (!idx[w]) continue;
-      py.unpackArchive(await (await fetch("vendor/wheels/" + idx[w])).arrayBuffer(), "wheel");
-    }
+  const res = (await (await fetch("vendor/resolved.json")).json())[tool.id] || { pyodide: [], wheels: [], stubs: [] };
+  if (res.pyodide.length) { say("Loading " + res.pyodide.join(", ") + "..."); await py.loadPackage(res.pyodide); }
+  for (const f of res.wheels) {                    // pure-python libraries shipped with the app
+    say("Loading " + f.split("-")[0] + "...");
+    py.unpackArchive(await (await fetch("vendor/wheels/" + f)).arrayBuffer(), "wheel");
+  }
+  if (res.stubs.length) {                          // libraries that only exist as native builds
+    py.runPython(`
+import sys, types
+class _Stub(types.ModuleType):
+    def __getattr__(self, n):
+        if n.startswith("__"): raise AttributeError(n)
+        return type(n, (), {})
+for _n in ${JSON.stringify(res.stubs)}:
+    sys.modules.setdefault(_n.replace("-", "_"), _Stub(_n))
+`);
   }
   say("Loading tool...");
   py.FS.mkdirTree("/tool");

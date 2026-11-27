@@ -36,12 +36,45 @@ const byName = {}; for (const [k, v] of Object.entries(lock)) byName[norm(k)] = 
 
 // --- which libraries do the tools ask for?
 const tools = JSON.parse(fs.readFileSync(path.join(APP, "tools.json"), "utf8"));
-const want = new Set(), wheels = new Set();
-for (const t of tools) { (t.pyodide || []).forEach(p => want.add(norm(p))); (t.wheels || []).forEach(p => wheels.add(p)); }
-for (const w of [...wheels]) if (byName[norm(w)]) { want.add(norm(w)); wheels.delete(w); }   // already built into Pyodide
-const need = new Set();
-const add = n => { n = norm(n); if (need.has(n)) return; const p = byName[n]; if (!p) throw new Error("Pyodide has no package: " + n); need.add(n); (p.depends || []).forEach(add); };
-want.forEach(add);
+const need = new Set();                 // packages taken from Pyodide's own set
+const addPy = n => { n = norm(n); if (need.has(n)) return; const p = byName[n]; if (!p) throw new Error("Pyodide has no package: " + n); need.add(n); (p.depends || []).forEach(addPy); };
+
+// Libraries Pyodide does not include are fetched from PyPI as pure-python wheels (with their own requirements).
+const wheelIdx = {};                    // name -> {file, py:[pyodide pkgs], wheels:[names]}
+const stubs = new Set();                // pure libs that only exist as native builds: stubbed in the browser
+const SKIP_MARKER = /extra\s*==|sys_platform|platform_system|os_name|implementation_name\s*==\s*['"]pypy/;
+async function resolve(name) {
+  const key = norm(name);
+  if (wheelIdx[key] || stubs.has(key)) return;
+  const j = await (await fetch(`https://pypi.org/pypi/${key}/json`)).json();
+  const f = j.urls.find(u => /-(py3|py2\.py3)-none-any\.whl$/.test(u.filename));
+  if (!f) { console.log("  (no pure-python wheel for " + key + ": will be stubbed)"); stubs.add(key); return; }
+  const ent = wheelIdx[key] = { file: f.filename, py: [], wheels: [] };
+  const dest = path.join(V, "wheels", f.filename);
+  if (!fs.existsSync(dest)) { console.log("  " + f.filename); fs.writeFileSync(dest, Buffer.from(await (await fetch(f.url)).arrayBuffer())); }
+  for (const r of j.info.requires_dist || []) {
+    const [spec, marker = ""] = r.split(";");
+    if (SKIP_MARKER.test(marker)) continue;
+    const dep = norm(spec.trim().match(/^[A-Za-z0-9._-]+/)[0]);
+    if (byName[dep]) { ent.py.push(dep); addPy(dep); }
+    else { await resolve(dep); if (wheelIdx[dep]) ent.wheels.push(dep); }
+  }
+}
+// order a tool's wheels so requirements load first
+const closure = (names, out = []) => { for (const n of names) { const k = norm(n); if (!wheelIdx[k] || out.includes(k)) continue; closure(wheelIdx[k].wheels, out); out.push(k); } return out; };
+
+const resolved = {};
+for (const t of tools) {
+  if (t.type !== "python") continue;
+  const py = new Set(), wh = [];
+  for (const p of [...(t.pyodide || []), ...(t.wheels || [])]) {
+    const k = norm(p);
+    if (byName[k]) { py.add(k); addPy(k); } else { await resolve(k); wh.push(k); }
+  }
+  const order = closure(wh);
+  for (const w of order) wheelIdx[w].py.forEach(x => py.add(x));
+  resolved[t.id] = { pyodide: [...py], wheels: order.map(w => wheelIdx[w].file), stubs: [...stubs] };
+}
 for (const n of need) {
   const file = byName[n].file_name, dest = path.join(V, "pyodide", file);
   if (fs.existsSync(dest)) continue;
@@ -53,19 +86,7 @@ for (const n of need) {
 const slim = JSON.parse(fs.readFileSync(path.join(V, "pyodide", "pyodide-lock.json"), "utf8"));
 for (const k of Object.keys(slim.packages)) if (!need.has(norm(k))) delete slim.packages[k];
 fs.writeFileSync(path.join(V, "pyodide", "pyodide-lock.json"), JSON.stringify(slim));
-
-// --- pure-python extras from PyPI (not part of Pyodide)
-const index = {};
-const getWheel = async name => {
-  const j = await (await fetch(`https://pypi.org/pypi/${name}/json`)).json();
-  const f = j.urls.find(u => u.filename.endsWith("-py3-none-any.whl"));
-  if (!f) throw new Error("No pure wheel for " + name);
-  const dest = path.join(V, "wheels", f.filename);
-  if (!fs.existsSync(dest)) { console.log("  " + f.filename); fs.writeFileSync(dest, Buffer.from(await (await fetch(f.url)).arrayBuffer())); }
-  index[name] = f.filename;
-};
-for (const w of wheels) await getWheel(w);
-fs.writeFileSync(path.join(V, "wheels", "index.json"), JSON.stringify(index));
+fs.writeFileSync(path.join(V, "resolved.json"), JSON.stringify(resolved, null, 1));
 
 // --- list of every file for offline use
 const files = [];
