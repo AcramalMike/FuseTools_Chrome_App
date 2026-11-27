@@ -41,7 +41,7 @@ window.fuseCall = (method, path, headers, body) => new Promise((resolve, reject)
       else if (m.type === "error") {
         if (m.id && pending.has(m.id)) { pending.get(m.id).reject(new Error(m.text)); pending.delete(m.id); }
         else { splash.classList.add("err"); stext.textContent = "Could not start: " + m.text; }
-      } else if (m.type === "ready") open(tool);
+      } else if (m.type === "ready") open(tool).catch(err => { splash.classList.add("err"); stext.textContent = "Could not open the tool: " + (err && err.message || err); console.error(err); });
     };
     worker.postMessage({ type: "init", tool });
   } catch (e) { splash.classList.add("err"); stext.textContent = e.message; }

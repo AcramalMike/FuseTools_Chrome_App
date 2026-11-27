@@ -59,7 +59,11 @@ onmessage = async e => {
     else if (m.type === "request") {
       const r = call(m.method, m.path, JSON.stringify(m.headers || {}), m.body || new Uint8Array(0));
       const [status, hjson, mv] = r.toJs ? r.toJs() : r;
-      const buf = mv.getBuffer("u8"); const body = buf.data.slice(); buf.release(); mv.destroy?.(); r.destroy?.();
+      let body;                                    // Pyodide may hand the bytes back as a typed array or as a Python buffer proxy
+      if (mv && typeof mv.getBuffer === "function") { const buf = mv.getBuffer("u8"); body = buf.data.slice(); buf.release(); mv.destroy?.(); }
+      else if (ArrayBuffer.isView(mv)) body = new Uint8Array(mv.buffer, mv.byteOffset, mv.byteLength).slice();
+      else body = new Uint8Array(mv);
+      r.destroy?.();
       postMessage({ type: "response", id: m.id, status, headers: JSON.parse(hjson), body }, [body.buffer]);
     }
   } catch (err) { postMessage({ type: "error", id: m.id, text: String(err && err.message || err) }); }
