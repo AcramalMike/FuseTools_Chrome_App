@@ -28,7 +28,7 @@ const pyv = JSON.parse(fs.readFileSync(nm("pyodide/package.json"), "utf8")).vers
 const CDN = `https://cdn.jsdelivr.net/pyodide/v${pyv}/full/`;
 console.log("Pyodide", pyv);
 for (const f of fs.readdirSync(nm("pyodide"))) {
-  if (/^(pyodide\.(js|asm\.js|asm\.wasm|mjs)|python_stdlib\.zip|pyodide-lock\.json)$/.test(f)) cp(nm("pyodide/" + f), path.join(V, "pyodide", f));
+  if (/^(pyodide\.(js|asm\.js|asm\.mjs|asm\.wasm|mjs)|python_stdlib\.zip|pyodide-lock\.json)$/.test(f)) cp(nm("pyodide/" + f), path.join(V, "pyodide", f));
 }
 const lock = JSON.parse(fs.readFileSync(path.join(V, "pyodide", "pyodide-lock.json"), "utf8")).packages;
 const norm = n => n.toLowerCase().replace(/[-_.]+/g, "-");
