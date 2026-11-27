@@ -93,7 +93,8 @@
   "dir": "gauge-chart",
   "script": "gauge_chart.py",
   "type": "page",
-  "href": "tools/gauge-chart/page.html"
+  "page": "tools/gauge-chart/page.html",
+  "href": "view.html?tool=gauge-chart"
  },
  {
   "id": "drill-chart",
@@ -103,7 +104,8 @@
   "dir": "drill-chart",
   "script": "drill_chart.py",
   "type": "page",
-  "href": "tools/drill-chart/page.html"
+  "page": "tools/drill-chart/page.html",
+  "href": "view.html?tool=drill-chart"
  },
  {
   "id": "pdf-to-dxf",
@@ -130,7 +132,8 @@
   "dir": "bus-bar",
   "script": "bus_bar_nester.py",
   "type": "page",
-  "href": "tools/bus-bar/page.html"
+  "page": "tools/bus-bar/page.html",
+  "href": "view.html?tool=bus-bar"
  },
  {
   "id": "nest-report",
