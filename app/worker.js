@@ -1,4 +1,4 @@
-// (module worker)
+// (module worker, v2)
 // Runs Python (Pyodide) in the background so the page never freezes.
 // Messages in:  {type:"init", tool}  then  {type:"request", id, method, path, headers, body}
 // Messages out: {type:"status", text} {type:"ready"} {type:"response", id, status, headers, body} {type:"error", text}
