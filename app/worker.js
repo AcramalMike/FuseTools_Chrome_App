@@ -11,11 +11,12 @@ const say = text => postMessage({ type: "status", text });
 async function init(tool) {
   say("Starting Python (first start can take a minute)...");
   py = await loadPyodide({ indexURL: "vendor/pyodide/" });
+  const SITE = py.runPython("import site; site.getsitepackages()[0]");   // Pyodide 314 unpacks wheels into the current folder unless told where
   const res = (await (await fetch("vendor/resolved.json")).json())[tool.id] || { pyodide: [], wheels: [], stubs: [] };
   if (res.pyodide.length) { say("Loading " + res.pyodide.join(", ") + "..."); await py.loadPackage(res.pyodide); }
   for (const f of res.wheels) {                    // pure-python libraries shipped with the app
     say("Loading " + f.split("-")[0] + "...");
-    py.unpackArchive(await (await fetch("vendor/wheels/" + f)).arrayBuffer(), "wheel");
+    py.unpackArchive(await (await fetch("vendor/wheels/" + f)).arrayBuffer(), "wheel", { extractDir: SITE });
   }
   if (res.stubs.length) {                          // libraries that only exist as native builds
     py.runPython(`
