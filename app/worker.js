@@ -2,7 +2,7 @@
 // Messages in:  {type:"init", tool}  then  {type:"request", id, method, path, headers, body}
 // Messages out: {type:"status", text} {type:"ready"} {type:"response", id, status, headers, body} {type:"error", text}
 postMessage({ type: "status", text: "Loading the Python engine..." });
-importScripts("vendor/pyodide/pyodide.js");
+import { loadPyodide } from "./vendor/pyodide/pyodide.mjs";
 let py = null, call = null;
 
 const say = text => postMessage({ type: "status", text });
