@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fuse Tools has moved</title>
+<style>
+body{margin:0;background:#0f1419;color:#e8edf2;font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.b{max-width:560px;padding:32px;background:#1a212b;border:1px solid #2a3544;border-radius:12px}
+h1{margin:0 0 8px;font-size:24px}a.btn{display:inline-block;margin:16px 0;background:#e8590c;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600}
+ol{padding-left:20px;color:#c5ced8}small{color:#8b98a8}
+</style></head><body><div class="b">
+<h1>Fuse Tools has moved</h1>
+<p>This copy of Fuse Tools is no longer updated. The new version is at:</p>
+<a class="btn" id="go" href="https://fusefabrication.github.io/FuseTools/">Open the new Fuse Tools</a>
+<ol>
+<li>Click the button above. The new Fuse Tools opens in Chrome.</li>
+<li>Click the <b>Install</b> icon at the right end of Chrome's address bar, then <b>Install</b>.</li>
+<li>Remove this old one: right-click its icon in the launcher or on the shelf and choose <b>Uninstall</b>.</li>
+</ol>
+<small>Your tile order and hidden tiles are not carried over; set them again in the new app.</small>
+</div>
+<script>
+// Clear the old offline copy so this page (not the old tools) is what loads from now on.
+if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.update()));
+if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k)));
+</script>
+</body></html>
